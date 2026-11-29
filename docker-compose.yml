@@ -1,0 +1,53 @@
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: testdb
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  flask_app:
+    build: .
+    environment:
+      TZ: Asia/Kolkata
+    depends_on:
+      db:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "8000:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - flask_app
+
+volumes:
+  mysql_data:
+
+
+#####################################################
+  # services:
+  # flask_app:
+  #   build: .
+  #   env_file:
+  #     - .env
+  #   environment:
+  #     TZ: Asia/Kolkata
+
+  # nginx:
+  #   image: nginx:alpine
+  #   ports:
+  #     - "8000:80"
+  #   volumes:
+  #     - ./nginx.conf:/etc/nginx/nginx.conf:ro
+  #   depends_on:
+  #     - flask_app
+  ###################################################

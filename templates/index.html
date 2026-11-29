@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Notes</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: #f4f6f8; color: #222; padding: 30px 15px; }
+        .container { max-width: 650px; margin: 0 auto; }
+        h1 { margin-bottom: 20px; font-size: 26px; color: #111; }
+
+        .note-form {
+            background: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            margin-bottom: 25px;
+        }
+        .note-form input, .note-form textarea {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+        .note-form textarea { resize: vertical; min-height: 90px; }
+        .note-form input:focus, .note-form textarea:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+        .btn-add {
+            background: #2563eb;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 15px;
+            cursor: pointer;
+        }
+        .btn-add:hover { background: #1d4ed8; }
+
+        .note-card {
+            background: #fff;
+            padding: 18px;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+            margin-bottom: 15px;
+            border-left: 4px solid #2563eb;
+        }
+        .note-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        .note-title { font-size: 18px; font-weight: 600; color: #111; }
+        .note-date { font-size: 12px; color: #6b7280; margin-bottom: 10px; }
+        .note-content { font-size: 15px; line-height: 1.5; color: #374151; white-space: pre-wrap; }
+
+        .btn-delete {
+            background: #fee2e2;
+            color: #dc2626;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 5px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .btn-delete:hover { background: #fecaca; }
+
+        .empty-state {
+            text-align: center;
+            color: #6b7280;
+            padding: 40px 20px;
+            background: #fff;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>My Notes</h1>
+
+        <form class="note-form" action="/add" method="POST">
+            <input type="text" name="title" placeholder="Note ka title..." required>
+            <textarea name="content" placeholder="Yahan apna note likho..." required></textarea>
+            <button type="submit" class="btn-add">Save Note</button>
+        </form>
+
+        {% if notes %}
+            {% for note in notes %}
+            <div class="note-card">
+                <div class="note-header">
+                    <div class="note-title">{{ note.title }}</div>
+                    <form action="/delete/{{ note.id }}" method="POST" onsubmit="return confirm('Kya aap is note ko delete karna chahte hain?');">
+                        <button type="submit" class="btn-delete">Delete</button>
+                    </form>
+                </div>
+                {% if note.created_at %}
+                <div class="note-date" data-utc="{{ note.created_at.strftime('%Y-%m-%dT%H:%M:%SZ') }}">
+                    {{ note.created_at.strftime('%d %b %Y, %I:%M %p') }}
+                </div>
+                {% endif %}
+                <div class="note-content">{{ note.content }}</div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty-state">
+                Abhi koi note save nahi hai. Upar se apna pehla note add karein.
+            </div>
+        {% endif %}
+    </div>
+
+    <script>
+        document.querySelectorAll('.note-date[data-utc]').forEach(function (el) {
+            const utcDate = new Date(el.getAttribute('data-utc'));
+            if (!isNaN(utcDate)) {
+                const istTime = utcDate.toLocaleString('en-IN', {
+                    timeZone: 'Asia/Kolkata',
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true
+                }).replace(/\b(am|pm)\b/i, function (match) {
+                    return match.toUpperCase();
+                });
+                el.textContent = istTime + ' IST';
+            }
+        });
+    </script>
+</body>
+</html>
