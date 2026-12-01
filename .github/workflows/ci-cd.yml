@@ -1,0 +1,51 @@
+name: Build, Test and Deploy Notes App
+
+# 1. Trigger: जब भी 'main' ब्रांच पर कोड push हो, यह वर्कफ़्लो चलेगा
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  # JOB 1: GitHub के सर्वर पर Docker Compose चलाकर ऐप को टेस्ट करना
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: कोड डाउनलोड करें (Checkout Code)
+        uses: actions/checkout@v4
+
+      - name: Docker Compose से कंटेनर्स बिल्ड और स्टार्ट करें
+        run: docker compose up -d --build
+
+      - name: MySQL और Flask ऐप को तैयार होने का समय दें
+        run: sleep 15
+
+      - name: ऐप काम कर रहा है या नहीं, यह जांचें (Health Check)
+        run: |
+          docker compose ps
+          curl --fail http://localhost:8000
+
+      - name: टेस्ट के बाद कंटेनर्स बंद करें
+        if: always()
+        run: docker compose down
+
+  # JOB 2: टेस्ट पास होने के बाद लाइव सर्वर (VPS/EC2) पर डिप्लॉय करना
+  deploy-to-server:
+    needs: build-and-test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: SSH के ज़रिए लाइव सर्वर पर नया कोड अपडेट करें
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            cd /var/www/my-notes-app
+            git pull origin main
+            docker compose up -d --build
+            docker image prune -f
